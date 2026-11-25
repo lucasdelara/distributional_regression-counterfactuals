@@ -146,7 +146,7 @@ class distributional_regression_model:
           outputs = self.scalers[1].inv_transform(outputs)
         return outputs.reshape(len(x),n_sample)
     
-    def optimize(self,dataset,kernel=gaussian_kernel(),epochs=40,batch_size=64,lr=1e-3,scale=True,show=False):
+    def optimize(self,dataset,kernel=rational_quadratic_kernel(),epochs=40,batch_size=64,lr=1e-3,scale=True,show=False):
         """
         Train the model on a datatset.
 

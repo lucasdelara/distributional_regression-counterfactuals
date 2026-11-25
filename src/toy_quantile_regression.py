@@ -24,6 +24,7 @@ x_test, y_test = dataset[:,:]
 # Setup
 n_datasets = 10
 quantiles = [0.05,0.5,0.95]
+input_noise = "Uniform"
 metrics_gen = np.zeros((n_datasets,len(quantiles)))
 metrics_reg = np.zeros((n_datasets,len(quantiles)))
 metrics_true = np.zeros((n_datasets,len(quantiles)))
@@ -33,8 +34,8 @@ for i in range(n_datasets):
     dataset = ToyDataSet(n_samples=5000)
     x_train, y_train = dataset[:,:]
     # Train the distributional regression model. It is the same for the three quantiles.
-    DR_model = distributional_regression_model(n_inputs=1,n_layers=4,hidden_size=64, input_noise="Uniform")
-    DR_model.optimize(dataset=dataset, epochs=40, batch_size=64, lr=1e-4,scale=True)
+    DR_model = distributional_regression_model(n_inputs=1,n_layers=4,hidden_size=64,input_noise=input_noise)
+    DR_model.optimize(dataset=dataset, kernel=rational_quadratic_kernel(), epochs=40, batch_size=64, lr=1e-4, scale=True)
     gbr_models = []
     for j in range(len(quantiles)):
         # Train the regression model
@@ -42,7 +43,9 @@ for i in range(n_datasets):
         gbr.fit(x_train, y_train.ravel())
         # Test the models
         e = quantiles[j]*torch.ones_like(x_test)
-        y_gen = DR_model.det_forward(e,x_test).detach()
+        if input_noise=="Gaussian":
+            e = uniform_to_normal(e)
+        y_gen = DR_model.det_forward(e,x_test,rescale=True).detach()
         y_reg = gbr.predict(x_test)
         y_true = mean_signal(x_test[:,0])+laplace.ppf(quantiles[j])
         metrics_gen[i,j] = mean_pinball_loss(y_test, y_gen, alpha=quantiles[j])
@@ -79,7 +82,9 @@ x_grid = torch.linspace(start=0, end=10, steps=n_steps).reshape(-1,1)
 fig, axs = plt.subplots(nrows=1, ncols=3, figsize=(9, 4))
 for i in range(len(quantiles)):
     e = quantiles[i]*torch.ones_like(x_grid)
-    y_gen = DR_model.det_forward(e,x_grid,rescale="True").detach()
+    if input_noise=="Gaussian":
+        e = uniform_to_normal(e)
+    y_gen = DR_model.det_forward(e,x_grid,rescale=True).detach()
     axs[0].scatter(x_grid[:,0], y_gen[:,0], alpha=1, s=0.5, marker='*', label="$q=${}".format(quantiles[i]))
     axs[0].set_title("Distributional regression")
     y_reg = gbr_models[i].predict(x_grid)

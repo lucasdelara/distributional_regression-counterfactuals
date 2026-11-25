@@ -43,10 +43,15 @@ class multivariate_gaussian_kernel(kernel):
         K_xx = torch.exp(-0.5*torch.cdist(X @ self.lengthscale, Z @ self.lengthscale, p=2.0)**2)
         return K_xx*self.scale
 
+class rational_quadratic_kernel(kernel):
+
+    def get_gram(self,X,Z):
+        return torch.pow(1+(torch.cdist(X/self.lengthscale, Z/self.lengthscale, p=2.0)**2)/(2*self.scale),-self.scale)
+
 class linear_kernel(kernel):
 
     def get_gram(self,X,Z):
-        return X @ Z.T
+        return X @ Z.mT
     
 def median_heuristic(X):
     """

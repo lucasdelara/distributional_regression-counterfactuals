@@ -3,7 +3,7 @@ from torch.utils.data import Dataset
 
 import numpy as np
 
-from scipy.special import erf
+from scipy.special import erf, erfinv
 from scipy.stats import laplace
 
 from doubleml.datasets import fetch_401K
@@ -55,6 +55,10 @@ def sample_laplace(loc=0,scale=1,size=(1,1)):
     """Return a random sample from the Laplace distribution."""
     x = np.random.laplace(loc, scale, size)
     return torch.tensor(x, dtype=torch.float32,requires_grad=False)
+
+def uniform_to_normal(u):
+    """Transport map from the uniform distribution to the normal distribution."""
+    return np.sqrt(2)*erfinv(2*u-1)+1
 
 def normal_to_laplace(u):
   """Transport map from the normal distribution to the Laplace distribution."""
