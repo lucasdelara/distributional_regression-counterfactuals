@@ -12,6 +12,11 @@ from utils.distributional_regression import *
 from utils.data import *
 from utils.basics import *
 
+kernels = {'RBF' : gaussian_kernel(), 'RQ' : rational_quadratic_kernel()}
+# Input parameter of the script: the kernel function in the MMD loss
+kernel_name = 'RQ'
+kernel = kernels[kernel_name]
+
 # Reproducibility
 torch.manual_seed(0)
 np.random.seed(0)
@@ -59,10 +64,10 @@ n_samples = 2915
 n_inputs = X_train.size()[1]
 
 # Training the normalizing map
-path = "outputs/models/e401k.pt"
+path = f"outputs/models/e401k_{kernel_name}.pt"
 if train:
    DR_model = distributional_regression_model(n_inputs=n_inputs,n_layers=2,hidden_size=128)
-   DR_model.optimize(dataset=train_set, scale=True, epochs=40, batch_size=128, lr=1e-3)
+   DR_model.optimize(dataset=train_set, kernel=kernel, scale=True, epochs=40, batch_size=128, lr=1e-3)
    torch.save(DR_model, path)
 else:
     DR_model = torch.load(path, weights_only=False)
@@ -76,7 +81,7 @@ concepts = ['Comonotonic','Countermonotonic','Stochastic']
 colors = ['red','orange','purple']
 
 # Counterfactual coupling (Y0,Y1)|Z=z
-path = "outputs/graphics/e401_k_counterfactuals_at_z"
+path = f"outputs/graphics/e401k_counterfactuals/e401_k_counterfactuals_at_z_{kernel_name}"
 for i in range(len(concepts)):
     Y0, Y1 = counterfactual_coupling(DR_model,z_mean,concepts[i])
     plt.scatter(Y0[:,0], Y1[:,0], alpha=0.3, s=1, label=concepts[i], color=colors[i])
@@ -87,10 +92,10 @@ for lh in leg.legend_handles:
     lh.set_alpha(1)
     lh._sizes = [8]
 plt.savefig(path)
-plt.show()
+plt.close()
 
 # Counterfactual coupling (Y0,Y1)
-path = "outputs/graphics/e401_k_counterfactuals"
+path = f"outputs/graphics/e401k_counterfactuals/e401_k_counterfactuals_{kernel_name}"
 outcomes = []
 for i in range(len(concepts)):
     Y0, Y1 = counterfactual_coupling(DR_model,Z,concepts[i])
@@ -103,11 +108,11 @@ for lh in leg.legend_handles:
     lh.set_alpha(1)
     lh._sizes = [8]
 plt.savefig(path)
-plt.show()
+plt.close()
 
 # Counterfactual effect estimation
 quantiles = np.linspace(0.01,0.99,100)
-path = "outputs/graphics/e401_k_effects"
+path = f"outputs/graphics/e401k_counterfactuals/e401_k_effects_{kernel_name}"
 fig, axs = plt.subplots(nrows=1, ncols=3, figsize=(10, 3))
 n_bootstrap = 20
 effects = [[] for b in range(n_bootstrap)]
@@ -150,4 +155,4 @@ for i in range(len(concepts)):
 axs[0].set_ylabel("$\mathbb{E}[Y_1 - Y_0 | Y_0=G_0(q)]$")
 fig.tight_layout()
 plt.savefig(path)
-plt.show()
+plt.close()

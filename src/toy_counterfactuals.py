@@ -9,6 +9,11 @@ from utils.distributional_regression import *
 from utils.data import *
 from utils.basics import *
 
+kernels = {'RBF' : gaussian_kernel(), 'RQ' : rational_quadratic_kernel()}
+# Input parameter of the script: the kernel function in the MMD loss
+kernel_name = 'RQ'
+kernel = kernels[kernel_name]
+
 # Reproducibility
 torch.manual_seed(0)
 np.random.seed(0)
@@ -34,10 +39,10 @@ if show_data:
     plt.show()
 
 # Distributional regression on training data
-path = "outputs/models/toy.pt"
+path = f"outputs/models/toy_{kernel_name}.pt"
 if train:
     DR_model = distributional_regression_model(n_inputs=n_inputs,n_layers=4,hidden_size=64)
-    DR_model.optimize(dataset=dataset, epochs=40, batch_size=64, lr=1e-4,scale=True)
+    DR_model.optimize(dataset=dataset, kernel=kernel, epochs=40, batch_size=64, lr=1e-4,scale=True)
     torch.save(DR_model, path)
 else:
     DR_model = torch.load(path, weights_only=False)
@@ -52,7 +57,7 @@ x_test, y_test = dataset[:,:]
 # Ev 1: Ability to generate the joint distribution
 generated_y = DR_model.sto_forward(x_test, rescale=True).detach()
 
-path = "outputs/graphics/toy_joint"
+path = f"outputs/graphics/toy_counterfactuals/toy_joint_{kernel_name}"
 plt.scatter(x_test[:,0], y_test[:,0], alpha=0.5, label="True samples")
 plt.scatter(x_test[:,0], generated_y[:,0], alpha=0.2, label="Generated samples")
 plt.xlabel("$x$")
@@ -62,14 +67,14 @@ for lh in leg.legend_handles:
     lh.set_alpha(1)
 plt.title("$P_{\mathtt{x,y}}$")
 plt.savefig(path)
-plt.show()
+plt.close()
 
 # Ex 2: Ability to generate the conditional distribution for x=5
 x = torch.tensor([5.0])
 generated_y = DR_model.sample(x,1000, rescale=True).detach()
 
 # From above
-path = "outputs/graphics/toy_conditional"
+path = f"outputs/graphics/toy_counterfactuals/toy_conditional_{kernel_name}"
 plt.scatter(x_test, y_test, alpha=0.5, label="True samples")
 plt.scatter(x*torch.ones((1000,1)), generated_y[0], alpha=0.5, label="Generated samples at $x=5$")
 plt.xlabel("$x$")
@@ -78,7 +83,7 @@ leg = plt.legend()
 for lh in leg.legend_handles:
     lh.set_alpha(1)
 plt.savefig(path)
-plt.show()
+plt.close()
 
 # Histogram
 mean = mean_signal(5.0)
@@ -90,7 +95,7 @@ bin_coord = hist_coord(bin_edges)
 x2_axis = torch.linspace(-10 + mean,10 + mean,100)
 true_curve = (1/(np.sqrt(2*np.pi)))*np.exp(-(x2_axis-mean)**2/2)
 
-path = "outputs/graphics/toy_hist"
+path = f"outputs/graphics/toy_counterfactuals/toy_hist_{kernel_name}"
 plt.bar(bin_coord, hist, label="Estimated density", color="orange", align='center')
 plt.plot(x2_axis, true_curve, alpha=0.8, label="True density", color='blue')
 plt.xlabel("$y$")
@@ -100,7 +105,7 @@ for lh in leg.legend_handles:
     lh.set_alpha(1)
 plt.title("$P_{\mathtt{y}|\mathtt{x}}(\cdot|x)$ at $x=5$")
 plt.savefig(path)
-plt.show()
+plt.close()
 
 # Ev 3: Plotting as a function of x for a single e
 e0 = torch.zeros_like(x_test)
@@ -110,7 +115,7 @@ generated_ym = DR_model.det_forward(em,x_test,rescale=True).detach()
 ep = torch.ones_like(x_test)
 generated_yp = DR_model.det_forward(ep,x_test,rescale=True).detach()
 
-path = "outputs/graphics/toy_e_curves"
+path = f"outputs/graphics/toy_counterfactuals/toy_e_curves_{kernel_name}"
 plt.scatter(x_test, y_test, alpha=0.5, label="True samples")
 plt.scatter(x_test[:,0], generated_yp[:,0], alpha=0.5, s=0.5, color="purple", label="Generated samples for $e=1$")
 plt.scatter(x_test[:,0], generated_y0[:,0], alpha=0.5, s=0.5, color="red", label="Generated samples for $e=0$")
@@ -123,7 +128,7 @@ for lh in leg.legend_handles:
     lh._sizes = [8]
 plt.title("Deterministic curves")
 plt.savefig(path)
-plt.show()
+plt.close()
 
 ## Ev 4: Plotting as a function of e for x=5
 e_grid = torch.linspace(start=-5, end=5, steps=100).reshape(-1,1)
@@ -132,7 +137,7 @@ x_val = 5.0*torch.ones_like(e_grid)
 generated_y = DR_model.det_forward(e_grid,x_val,rescale=True).detach()
 expected_y = mean_signal(5.0) + normal_to_laplace(e_grid)
 
-path = "outputs/graphics/toy_psi"
+path = f"outputs/graphics/toy_counterfactuals/toy_psi_{kernel_name}"
 plt.plot(e_grid,generated_y, label="$\hat{\psi}^{\mathcal{C}}_{\mathtt{y}}(\cdot|x)$")
 plt.plot(e_grid,expected_y, label="$\psi^{\mathcal{C}}_{\mathtt{y}}(\cdot|x)$")
 plt.xlabel("Input noise $e$")
@@ -142,7 +147,7 @@ for lh in leg.legend_handles:
     lh.set_alpha(1)
 plt.title('Increasing transport at $x=5$')
 plt.savefig(path)
-plt.show()
+plt.close()
 
 # Evaluation of the DR model for general causation
 
@@ -156,7 +161,7 @@ def phi_effect(x,n_samples=2000):
     y_phi = DR_model.sample(phi(x),n_samples,rescale=True).detach()
     return (y_phi - y).mean(dim=1), (y_phi - y).std(dim=1)
 
-path = "outputs/graphics/toy_causal_effect"
+path = f"outputs/graphics/toy_counterfactuals/toy_causal_effect_{kernel_name}"
 x_grid = torch.linspace(start=0, end=10, steps=100).reshape(-1,1)
 true_effect = mean_signal(phi(x_grid))-mean_signal(x_grid)
 mean_effect, std_effect = phi_effect(x_grid)
@@ -168,7 +173,7 @@ plt.xlabel("x")
 plt.ylabel("CATE($x$)")
 plt.legend()
 plt.savefig(path)
-plt.show()
+plt.close()
 
 # Evaluation of the DR model for singular causation
 
@@ -242,7 +247,7 @@ def plot_individual_curves(x_data,y_data,x_grid,concept,model,n_indiv,path):
         lh.set_alpha(1)
         lh._sizes = [8]
     plt.savefig(path)
-    plt.show()
+    plt.close()
 
 def plot_counterfactual_couplings(x_data,y_data,x_l,x_r,n_samples,model,concept,path):
     Y_l,Y_r = counterfactual_coupling(x_l,x_r,n_samples,model,concept)
@@ -264,7 +269,7 @@ def plot_counterfactual_couplings(x_data,y_data,x_l,x_r,n_samples,model,concept,
         lh.set_alpha(1)
         lh._sizes = [8]
     plt.savefig(path)
-    plt.show()
+    plt.close()
 
 # Process parameters
 n_steps = 50 # Number of parallel worlds
@@ -281,17 +286,19 @@ n_samples = 20
 # Comonotonic counterfactuals
 
 # Individual curves
-path = "outputs/graphics/toy_comonotonic_indiv"
+path = f"outputs/graphics/toy_counterfactuals/toy_comonotonic_indiv_{kernel_name}"
 plot_individual_curves(x_test,y_test,x_grid,"Comonotonic",DR_model,n_indiv,path)
 # Coupling
-path = "outputs/graphics/toy_comonotonic_coupling"
+path = f"outputs/graphics/toy_counterfactuals/toy_comonotonic_coupling_{kernel_name}"
 plot_counterfactual_couplings(x_test,y_test,x_l,x_r,n_samples,DR_model,"Comonotonic",path)
 
 # Stochastic comonotonic counterfactuals
 
 # Individual curves
-path = "outputs/graphics/toy_gaussian_indiv"
+path = f"outputs/graphics/toy_counterfactuals/toy_gaussian_indiv_{kernel_name}"
 plot_individual_curves(x_test,y_test,x_grid,"Stochastic",DR_model,n_indiv,path)
 # Coupling
-path = "outputs/graphics/toy_gaussian_coupling"
+path = f"outputs/graphics/toy_counterfactuals/toy_gaussian_coupling_{kernel_name}"
 plot_counterfactual_couplings(x_test,y_test,x_l,x_r,n_samples,DR_model,"Stochastic",path)
+
+# ADD METRICS TO COMPARE TO THE TRUE PSI FOR SEVERAL e-VALUES

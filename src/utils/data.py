@@ -57,14 +57,16 @@ def sample_laplace(loc=0,scale=1,size=(1,1)):
     return torch.tensor(x, dtype=torch.float32,requires_grad=False)
 
 def uniform_to_normal(u):
-    """Transport map from the uniform distribution to the normal distribution."""
-    return np.sqrt(2)*erfinv(2*u-1)+1
+    """Monotonic increasing transport map from the uniform distribution to the normal distribution."""
+    return np.sqrt(2)*erfinv(2*u-1)
+
+def normal_to_uniform(u):
+    """Monotonic increasing transport map from the normal distribution to the uniform distribution."""
+    return 0.5+0.5*erf(u/np.sqrt(2))
 
 def normal_to_laplace(u):
-  """Transport map from the normal distribution to the Laplace distribution."""
-  u = 0.5+0.5*erf(u/np.sqrt(2))
-  u = laplace.ppf(u)
-  return u
+  """Monotonic increasing transport map from the normal distribution to the Laplace distribution."""
+  return laplace.ppf(normal_to_uniform(u))
 
 class ToyDataSet(Dataset):
   """Toy dataset where P(x)=Unif([0,10]) and P(y|x) = m(x) + noise."""
