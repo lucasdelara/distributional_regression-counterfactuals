@@ -26,17 +26,21 @@ class StandardScaler:
         self.epsilon = epsilon
 
     def fit(self, values):
+        values = torch.as_tensor(values)
         dims = list(range(values.dim() - 1))
         self.mean = torch.mean(values, dim=dims)
         self.std = torch.std(values, dim=dims)
 
     def transform(self, values):
+        values = torch.as_tensor(values)
         return (values - self.mean) / (self.std + self.epsilon)
     
     def inv_transform(self,values):
+        values = torch.as_tensor(values)
         return values*(self.std + self.epsilon) + self.mean
 
     def fit_transform(self, values):
+        values = torch.as_tensor(values)
         self.fit(values)
         return self.transform(values)
 
