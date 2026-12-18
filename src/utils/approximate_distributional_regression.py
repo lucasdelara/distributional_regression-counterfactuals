@@ -83,7 +83,7 @@ def make_interpolated_model(models, e_grid):
 
 gbr_common_params = dict(learning_rate=0.05,n_estimators=200,max_depth=2,min_samples_leaf=5,min_samples_split=20,)
 
-class approximate_distributional_regression_model():
+class approximate_distributional_regression_model:
 
     def __init__(self, n_steps, params=gbr_common_params, input_noise='Gaussian'):
         self.n_steps = n_steps
@@ -92,7 +92,7 @@ class approximate_distributional_regression_model():
         self.quantile_regressors = [GradientBoostingRegressor(loss="quantile", alpha=quantile, **params) for quantile in self.quantiles]
         self.predict = make_interpolated_model(self.quantile_regressors, self.quantiles)
         self.output_scaler = None
-        self.loss_function = None
+        self.score_function = MMD_loss(RBF_plus_RQ_kernel())
     
     def det_forward(self,e,x,rescale=True):
         if self.input_noise=="Gaussian":
@@ -100,14 +100,14 @@ class approximate_distributional_regression_model():
         outputs = self.predict(e,x)
         if not rescale: # In contrast to standard DR, the outputs are naturally at the data scale.
             outputs = self.output_scaler.transform(outputs)
-        return outputs
+        return torch.tensor(outputs)
     
     def sto_forward(self,x,rescale=True):
         e = torch.rand(size=(x.shape[0],)) 
         outputs = self.predict(e,x)
         if not rescale:
             outputs = self.output_scaler.transform(outputs)
-        return outputs
+        return torch.tensor(outputs)
     
     def sample(self,x,n_sample,rescale=True):
         """
@@ -127,21 +127,30 @@ class approximate_distributional_regression_model():
         outputs = self.predict(e,x_repeated)
         if not rescale:
             outputs = self.output_scaler.transform(outputs)
-        return outputs.reshape(len(x),n_sample)
+        outputs = outputs.reshape(len(x),n_sample)
+        return torch.tensor(outputs)
     
-    def fit(self, X, y, kernel=rational_quadratic_kernel()):
+    def optimize(self, dataset):
+        X, y = dataset[:,:]
         # The first part of the fit only serves for comparison with standard DR and evaluation
         self.output_scaler = StandardScaler()
         self.output_scaler.fit(y.ravel())
-        self.loss_function = MMD_loss(kernel)
-        self.loss_function.median_heuristic(y.reshape(-1,1))
+        self.score_function.median_heuristic(y.reshape(-1,1))
         # The second part actually optimizes the model
         for model in self.quantile_regressors:
             model.fit(X, y.ravel())
         self.predict = make_interpolated_model(self.quantile_regressors, self.quantiles)
     
     def score(self,x,y,repeats=10):
-        if self.loss_function is None:
+        if self.output_scaler is None:
             raise ValueError('Model must be fitted once first.')
-        scores = [self.loss_function.score(self,x,y) for r in range(repeats)]
+        scores = [self.score_function.score(self,x,y) for r in range(repeats)]
+        return np.mean(scores), np.std(scores)
+    
+    def score_2(self,x,y,q_grid=np.linspace(0.01,0.99,10)):
+        scores = []
+        for q in q_grid:
+            e = q*torch.ones_like(x)
+            y_pred = self.predict(e,x)
+            scores.append(mean_pinball_loss(y, y_pred, alpha=q))
         return np.mean(scores), np.std(scores)

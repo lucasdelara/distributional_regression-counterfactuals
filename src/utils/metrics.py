@@ -129,4 +129,4 @@ class MMD_loss:
             K += -2*self.kernel.get_gram(y[i*batchsize:(i+1)*batchsize,None,:],y_hat[i*batchsize:(i+1)*batchsize]).sum()/n_gen
             K += self.kernel.get_gram(y[i*batchsize:(i+1)*batchsize],y[i*batchsize:(i+1)*batchsize]).sum()
         
-        return K.sqrt().detach().numpy()/(2*n)
+        return K.sqrt().detach().numpy()/(np.sqrt(2)*n) # the sqrt(2) normalizing constant guarantees that the score is upper bounded by 1 for some kernels

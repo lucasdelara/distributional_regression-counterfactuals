@@ -1,3 +1,5 @@
+# /!\ CODE IS CURRENTLY BEING MODIFIED
+
 # Distributional regression for counterfactual reasoning
 
 This is the code used for the simulations of the paper *Canonical Representations of Markovian Structural Causal Models: A Framework for Counterfactual Reasoning* (Lucas De Lara, 2025).

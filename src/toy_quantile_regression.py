@@ -1,4 +1,5 @@
 import torch
+import random
 
 import pandas as pd
 
@@ -20,6 +21,7 @@ n_samples = 5000
 # Reproducibility
 torch.manual_seed(0)
 np.random.seed(0)
+random.seed(0)
 
 # Setup
 n_datasets = 10

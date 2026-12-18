@@ -1,6 +1,7 @@
 import os
 
 import torch
+import random
 from torch.utils.data import random_split, Subset
 from torch.distributions.multivariate_normal import MultivariateNormal
 
@@ -27,6 +28,7 @@ models_path = "outputs/models/"
 # Reproducibility
 torch.manual_seed(0)
 np.random.seed(0)
+random.seed(0)
 
 # Function to generate counterfactual couplings
 def counterfactual_coupling(model,Z,concept):
@@ -136,7 +138,6 @@ for b in range(n_bootstrap):
     X_test, Y_test = test_set[:][0], test_set[:][1]
     DR_model = distributional_regression_model(n_inputs=n_inputs,n_layers=2,hidden_size=128)
     DR_model.optimize(dataset=train_set, epochs=40, batch_size=128, lr=1e-3)
-    DR_model.network.eval()
     Zb = X_test[:,1:]
     for i in range(len(concepts)):
         # For each counterfactual coupling generated on the test set, learn a MSE regression model and compute the causal effect

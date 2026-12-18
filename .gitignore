@@ -381,6 +381,7 @@ Thumbs.db
 *.png
 *.csv
 *.pt
+*.txt
 
 ## Notebooks
 *.ipynb

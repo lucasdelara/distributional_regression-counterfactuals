@@ -17,7 +17,7 @@ from utils.data import *
 from utils.basics import *
 
 # Input
-n_steps = 100
+n_steps = 10
 
 # Outputs
 graphics_path = "outputs/graphics/e401k_counterfactuals_approximate/"
@@ -131,7 +131,7 @@ for b in range(n_bootstrap):
     for i in range(len(concepts)):
         # For each counterfactual coupling generated on the test set, learn a MSE regression model and compute the causal effect
         Y0,Y1 = counterfactual_coupling(DR_model,Zb,concepts[i])
-        scale_0 = np.std(Y0.ravel())
+        scale_0 = np.std(Y0.ravel()) # Quel est le soucis ici ?
         scale_1 = np.std(Y1.ravel())
         Y0 = Y0.reshape(-1,1)
         Y0s = Y0/scale_0

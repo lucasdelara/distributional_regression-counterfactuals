@@ -48,6 +48,13 @@ class rational_quadratic_kernel(kernel):
     def get_gram(self,X,Z):
         return torch.pow(1+(torch.cdist(X/self.lengthscale, Z/self.lengthscale, p=2.0)**2)/(2*self.scale),-self.scale)
 
+class RBF_plus_RQ_kernel(kernel):
+
+    def get_gram(self,X,Z):
+        rbf = self.scale*torch.exp(-0.5*torch.cdist(X/self.lengthscale, Z/self.lengthscale, p=2.0)**2) 
+        rq = torch.pow(1+(torch.cdist(X/self.lengthscale, Z/self.lengthscale, p=2.0)**2)/(2*self.scale),-self.scale)
+        return 0.5*rbf+0.5*rq
+
 class linear_kernel(kernel):
 
     def get_gram(self,X,Z):
